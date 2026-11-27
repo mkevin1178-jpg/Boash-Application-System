@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app/app_theme.dart';
@@ -60,13 +62,28 @@ class AppRoot extends StatefulWidget {
   State<AppRoot> createState() => _AppRootState();
 }
 
-class _AppRootState extends State<AppRoot> {
+class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   bool _ready = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_ready) return;
+    if (widget.controller.isLoggedIn) {
+      unawaited(widget.controller.loadAcademicPeriod(force: true));
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -78,6 +95,11 @@ class _AppRootState extends State<AppRoot> {
     ]);
     if (!mounted) return;
     setState(() => _ready = true);
+    // Periode dimuat setelah sesi siap; UI langsung menampilkan status
+    // pemuatan dan memperbarui sendiri ketika data selesai.
+    if (widget.controller.isLoggedIn) {
+      unawaited(widget.controller.loadAcademicPeriod(force: true));
+    }
   }
 
   @override

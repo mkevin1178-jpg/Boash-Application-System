@@ -6,6 +6,7 @@ import '../../shared/matkul_reference.dart';
 import '../../state/app_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/academic_period_banner.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
@@ -106,6 +107,9 @@ class _KrsScreenState extends State<KrsScreen> {
 
   Future<void> _refresh() => _krsController.load(force: true);
 
+  Future<void> _refreshPeriod() =>
+      widget.controller.loadAcademicPeriod(force: true);
+
   @override
   Widget build(BuildContext context) {
     final session = widget.controller.session;
@@ -174,7 +178,23 @@ class _KrsScreenState extends State<KrsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: body,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageH,
+              AppSpacing.md,
+              AppSpacing.pageH,
+              0,
+            ),
+            child: AcademicPeriodBanner(
+              controller: widget.controller.periodController,
+              onRefresh: _refreshPeriod,
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 }

@@ -14,6 +14,8 @@ import 'package:bas/features/mahasiswa/data/models/mahasiswa_model.dart';
 import 'package:bas/features/mahasiswa/data/repositories/mahasiswa_repository.dart';
 import 'package:bas/features/news/data/models/berita_model.dart';
 import 'package:bas/features/news/data/repositories/berita_repository.dart';
+import 'package:bas/features/setting/data/models/setting_model.dart';
+import 'package:bas/features/setting/data/repositories/setting_repository.dart';
 import 'package:bas/state/app_controller.dart';
 import 'package:bas/state/app_session.dart';
 import 'package:bas/state/session_storage.dart';
@@ -88,14 +90,20 @@ class FakeSessionStorage implements SessionStorage {
 Future<AppController> createController({
   bool withDemoUser = true,
   FinanceRepository? financeRepository,
+  AcademicSettingRepository? settingRepository,
   SessionStorage? sessionStorage,
+  DateTime Function()? clock,
+  bool startPeriodTimer = false,
 }) async {
   return AppController(
     mahasiswaRepository: FakeMahasiswaRepository(
       records: const <Mahasiswa>[demoMahasiswa],
     ),
     financeRepository: financeRepository,
+    settingRepository: settingRepository,
     sessionStorage: sessionStorage ?? FakeSessionStorage(),
+    clock: clock,
+    startPeriodTimer: startPeriodTimer,
   );
 }
 
@@ -183,6 +191,15 @@ class FakeFinanceRepository implements FinanceRepository {
   @override
   Future<KrsAccess> checkKrsAccess(String npm) async =>
       krsAccess ?? KrsAccess.unverifiable(KrsAccess.missingFieldMessage);
+}
+
+class FakeAcademicSettingRepository implements AcademicSettingRepository {
+  FakeAcademicSettingRepository({this.setting});
+
+  final AcademicSetting? setting;
+
+  @override
+  Future<AcademicSetting?> fetchActive() async => setting;
 }
 
 class FakeBeritaRepository implements BeritaRepository {

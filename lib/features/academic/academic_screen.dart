@@ -8,6 +8,7 @@ import '../../features/finance/data/repositories/finance_repository.dart';
 import '../../state/app_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/academic_period_banner.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/contact_admin_dialog.dart';
@@ -79,6 +80,9 @@ class _AcademicScreenState extends State<AcademicScreen> {
     }
   }
 
+  Future<void> _refreshPeriod() =>
+      widget.controller.loadAcademicPeriod(force: true);
+
   Future<void> _open(Widget screen) {
     return Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -120,170 +124,188 @@ class _AcademicScreenState extends State<AcademicScreen> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.pageBottom),
-          children: [
-            const PageHeader(
-              title: 'Akademik',
-              subtitle: 'Materi, tugas, nilai, presensi, KTM, KRS, dan DHS',
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageH,
-                AppSpacing.xl,
-                AppSpacing.pageH,
-                AppSpacing.md,
+        child: RefreshIndicator(
+          onRefresh: _refreshPeriod,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: AppSpacing.pageBottom),
+            children: [
+              const PageHeader(
+                title: 'Akademik',
+                subtitle: 'Materi, tugas, nilai, presensi, KTM, KRS, dan DHS',
               ),
-              child: GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: AppSpacing.lg,
-                crossAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 0.85,
-                children: [
-                  MenuIconTile(
-                    icon: Icons.menu_book_outlined,
-                    label: 'Materi',
-                    onTap: () => _open(
-                      MaterialsScreen(
-                        controller: widget.controller,
-                        repository: widget.repository,
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.assignment_outlined,
-                    label: 'Tugas',
-                    onTap: () => _open(
-                      AssignmentsScreen(
-                        controller: widget.controller,
-                        repository: widget.repository,
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.bar_chart_outlined,
-                    label: 'Nilai',
-                    onTap: () => _open(
-                      NilaiListScreen(
-                        npm: widget.controller.session?.npm ?? '',
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.fact_check_outlined,
-                    label: 'Presensi',
-                    onTap: () => _open(
-                      AttendanceScreen(
-                        controller: widget.controller,
-                        repository: widget.repository,
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.badge_outlined,
-                    label: 'KTM',
-                    onTap: () =>
-                        _open(KtmScreen(controller: widget.controller)),
-                  ),
-                  ListenableBuilder(
-                    listenable: widget.controller,
-                    builder: (context, _) {
-                      final state = widget.controller.krsAccessState;
-                      final showBadge =
-                          state is LoadSuccess<KrsAccess> &&
-                          !state.data.canInputKrs;
-                      return MenuIconTile(
-                        icon: Icons.edit_note_outlined,
-                        label: 'KRS',
-                        onTap: _openKrs,
-                        showBadge: showBadge,
-                      );
-                    },
-                  ),
-                  MenuIconTile(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'DHS',
-                    onTap: () =>
-                        _open(DhsScreen(controller: widget.controller)),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.qr_code_scanner,
-                    label: 'Scan QR',
-                    onTap: () => _open(
-                      QrScannerScreen(
-                        controller: widget.controller,
-                        repository: widget.repository,
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.fact_check,
-                    label: 'Kehadiran API',
-                    onTap: () => _open(
-                      KehadiranScreen(
-                        npm: widget.controller.session?.npm ?? '',
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.workspace_premium_outlined,
-                    label: 'Sertifikat',
-                    onTap: () => _open(
-                      SertifikatScreen(
-                        npm: widget.controller.session?.npm ?? '',
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.menu_book_outlined,
-                    label: 'Bimbingan',
-                    onTap: () => _open(
-                      BimbinganScreen(
-                        npm: widget.controller.session?.npm ?? '',
-                      ),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: 'Finance',
-                    onTap: () => _open(
-                      FinanceScreen(npm: widget.controller.session?.npm ?? ''),
-                    ),
-                  ),
-                  MenuIconTile(
-                    icon: Icons.info_outline,
-                    label: 'Informasi',
-                    onTap: () => _open(const InformasiScreen()),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageH,
+                  0,
+                  AppSpacing.pageH,
+                  AppSpacing.md,
+                ),
+                child: AcademicPeriodBanner(
+                  controller: widget.controller.periodController,
+                  onRefresh: _refreshPeriod,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageH,
-                0,
-                AppSpacing.pageH,
-                AppSpacing.md,
-              ),
-              child: Row(
-                children: const [
-                  Text(
-                    'Mata kuliah semester berjalan',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageH,
+                  AppSpacing.xl,
+                  AppSpacing.pageH,
+                  AppSpacing.md,
+                ),
+                child: GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: AppSpacing.lg,
+                  crossAxisSpacing: AppSpacing.sm,
+                  childAspectRatio: 0.85,
+                  children: [
+                    MenuIconTile(
+                      icon: Icons.menu_book_outlined,
+                      label: 'Materi',
+                      onTap: () => _open(
+                        MaterialsScreen(
+                          controller: widget.controller,
+                          repository: widget.repository,
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(width: AppSpacing.sm),
-                  DemoNote(text: 'Data simulasi', compact: true),
-                ],
+                    MenuIconTile(
+                      icon: Icons.assignment_outlined,
+                      label: 'Tugas',
+                      onTap: () => _open(
+                        AssignmentsScreen(
+                          controller: widget.controller,
+                          repository: widget.repository,
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.bar_chart_outlined,
+                      label: 'Nilai',
+                      onTap: () => _open(
+                        NilaiListScreen(
+                          npm: widget.controller.session?.npm ?? '',
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.fact_check_outlined,
+                      label: 'Presensi',
+                      onTap: () => _open(
+                        AttendanceScreen(
+                          controller: widget.controller,
+                          repository: widget.repository,
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.badge_outlined,
+                      label: 'KTM',
+                      onTap: () =>
+                          _open(KtmScreen(controller: widget.controller)),
+                    ),
+                    ListenableBuilder(
+                      listenable: widget.controller,
+                      builder: (context, _) {
+                        final state = widget.controller.krsAccessState;
+                        final showBadge =
+                            state is LoadSuccess<KrsAccess> &&
+                            !state.data.canInputKrs;
+                        return MenuIconTile(
+                          icon: Icons.edit_note_outlined,
+                          label: 'KRS',
+                          onTap: _openKrs,
+                          showBadge: showBadge,
+                        );
+                      },
+                    ),
+                    MenuIconTile(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'DHS',
+                      onTap: () =>
+                          _open(DhsScreen(controller: widget.controller)),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.qr_code_scanner,
+                      label: 'Scan QR',
+                      onTap: () => _open(
+                        QrScannerScreen(
+                          controller: widget.controller,
+                          repository: widget.repository,
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.fact_check,
+                      label: 'Kehadiran API',
+                      onTap: () => _open(
+                        KehadiranScreen(
+                          npm: widget.controller.session?.npm ?? '',
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.workspace_premium_outlined,
+                      label: 'Sertifikat',
+                      onTap: () => _open(
+                        SertifikatScreen(
+                          npm: widget.controller.session?.npm ?? '',
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.menu_book_outlined,
+                      label: 'Bimbingan',
+                      onTap: () => _open(
+                        BimbinganScreen(
+                          npm: widget.controller.session?.npm ?? '',
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Finance',
+                      onTap: () => _open(
+                        FinanceScreen(
+                          npm: widget.controller.session?.npm ?? '',
+                        ),
+                      ),
+                    ),
+                    MenuIconTile(
+                      icon: Icons.info_outline,
+                      label: 'Informasi',
+                      onTap: () => _open(const InformasiScreen()),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            ..._courseCards(context),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageH,
+                  0,
+                  AppSpacing.pageH,
+                  AppSpacing.md,
+                ),
+                child: Row(
+                  children: const [
+                    Text(
+                      'Mata kuliah semester berjalan',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(width: AppSpacing.sm),
+                    DemoNote(text: 'Data simulasi', compact: true),
+                  ],
+                ),
+              ),
+              ..._courseCards(context),
+            ],
+          ),
         ),
       ),
     );

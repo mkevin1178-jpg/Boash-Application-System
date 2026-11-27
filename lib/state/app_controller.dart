@@ -6,6 +6,9 @@ import '../features/finance/data/datasources/finance_remote_ds.dart';
 import '../features/finance/data/repositories/finance_repository.dart';
 import '../features/mahasiswa/data/datasources/mahasiswa_remote_ds.dart';
 import '../features/mahasiswa/data/repositories/mahasiswa_repository.dart';
+import '../features/setting/data/datasources/setting_remote_ds.dart';
+import '../features/setting/data/repositories/setting_repository.dart';
+import '../features/setting/presentation/academic_period_controller.dart';
 import 'app_session.dart';
 import 'session_storage.dart';
 
@@ -46,18 +49,34 @@ class AppController extends ChangeNotifier {
   AppController({
     MahasiswaRepository? mahasiswaRepository,
     FinanceRepository? financeRepository,
+    AcademicSettingRepository? settingRepository,
     SessionStorage? sessionStorage,
+    DateTime Function()? clock,
+    bool startPeriodTimer = true,
   }) : _mahasiswaRepository =
            mahasiswaRepository ??
            MahasiswaRepositoryImpl(MahasiswaRemoteDataSourceImpl()),
        _financeRepository =
            financeRepository ??
            FinanceRepositoryImpl(FinanceRemoteDataSourceImpl()),
-       _storage = sessionStorage ?? SharedPreferencesSessionStorage();
+       _storage = sessionStorage ?? SharedPreferencesSessionStorage(),
+       periodController = AcademicPeriodController(
+         repository:
+             settingRepository ??
+             AcademicSettingRepositoryImpl(
+               AcademicSettingRemoteDataSourceImpl(),
+             ),
+         clock: clock,
+         startTimer: startPeriodTimer,
+       );
 
   final MahasiswaRepository _mahasiswaRepository;
   final FinanceRepository _financeRepository;
   final SessionStorage _storage;
+
+  /// Periode akademik realtime dari `/setting`, dimiliki bersama seluruh
+  /// layar yang butuh term aktif dan status pendaftaran.
+  final AcademicPeriodController periodController;
 
   bool _disposed = false;
 
@@ -86,6 +105,10 @@ class AppController extends ChangeNotifier {
   }
 
   bool get isKrsAccessLoading => krsAccessState is LoadLoading<KrsAccess>;
+
+  /// Memuat/memuat ulang periode akademik dari `/setting`.
+  Future<void> loadAcademicPeriod({bool force = false}) =>
+      periodController.load(force: force);
 
   /// Memulihkan sesi dari penyimpanan lokal tanpa request jaringan.
   ///
@@ -290,6 +313,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    periodController.dispose();
     super.dispose();
   }
 
