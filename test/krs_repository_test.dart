@@ -4,6 +4,9 @@ import 'package:bas/core/network/http_client.dart';
 import 'package:bas/features/krs/data/datasources/krs_remote_ds.dart';
 import 'package:bas/features/krs/data/models/krs_model.dart';
 import 'package:bas/features/krs/data/repositories/krs_repository.dart';
+import 'package:bas/features/krs/presentation/krs_controller.dart';
+import 'package:bas/features/setting/data/models/setting_model.dart';
+import 'package:bas/features/setting/domain/academic_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -41,11 +44,11 @@ void main() {
     expect(stringId.statusRaw, 0);
   });
 
-  test('data source memakai Host B, path /krs, dan query NPM', () async {
+  test('data source memakai Host A, path /kontrak_mk, dan query NPM', () async {
     final mock = MockClient((request) async {
       expect(request.method, 'GET');
-      expect(request.url.host, '6aed363dfc3b911e6fd60ab2.mockapi.io');
-      expect(request.url.path, '/krs');
+      expect(request.url.host, '6adab9277512f497b30020ef.mockapi.io');
+      expect(request.url.path, '/kontrak_mk');
       expect(request.url.queryParameters['npm'], demoNpm);
 
       return http.Response(
@@ -185,4 +188,61 @@ void main() {
     expect(records.map((item) => item.id), <int>[1, 9, 7, 11]);
     expect(records.every((item) => item.npm == demoNpm), isTrue);
   });
+
+  test('periode aktif dari setting ditaruh di atas riwayat KRS', () async {
+    final period = AcademicPeriod.fromSetting(
+      AcademicSetting.fromJson(<String, dynamic>{
+        'id': 1,
+        'status': '1',
+        'thn_akademik': '2024/2025',
+        'semester': 'genap',
+      }),
+    );
+    final older = KrsItem(
+      id: 1,
+      npm: demoNpm,
+      kdMatkul: 'GC327',
+      kdKelas: 'A',
+      thnAkademik: '2023/2024',
+      semester: 1,
+      semesterNow: '3',
+      statusRaw: 0,
+    );
+    final active = KrsItem(
+      id: 2,
+      npm: demoNpm,
+      kdMatkul: 'IF501',
+      kdKelas: 'B',
+      thnAkademik: '2024/2025',
+      semester: 4,
+      semesterNow: 'genap',
+      statusRaw: 0,
+    );
+    final controller = KrsController(
+      repository: _FakeKrsRepository(<KrsItem>[older, active]),
+      npm: demoNpm,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(
+      (controller.state as KrsLoaded).groups.map((group) => group.thnAkademik),
+      <String>['2023/2024', '2024/2025'],
+    );
+
+    controller.setPeriod(period);
+    expect(
+      (controller.state as KrsLoaded).groups.map((group) => group.thnAkademik),
+      <String>['2024/2025', '2023/2024'],
+    );
+  });
+}
+
+class _FakeKrsRepository implements KrsRepository {
+  const _FakeKrsRepository(this.items);
+
+  final List<KrsItem> items;
+
+  @override
+  Future<List<KrsItem>> fetchByNpm(String npm) async => items;
 }

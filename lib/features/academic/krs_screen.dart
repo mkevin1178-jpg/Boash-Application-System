@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/load_state.dart';
@@ -23,8 +25,9 @@ import '../krs/presentation/krs_controller.dart';
 
 /// Halaman KRS (Kartu Rencana Studi) — diakses melalui Akademik → KRS.
 ///
-/// Data diambil dari endpoint `/krs?npm=<NPM>` lalu dikelompokkan per tahun
-/// akademik + semester. Nama matkul dan SKS berasal dari [MatkulReference].
+/// Data diambil dari endpoint `/kontrak_mk?npm=<NPM>` lalu dikelompokkan per
+/// tahun akademik + semester, dengan periode aktif dari `/setting` di atas.
+/// Nama matkul dan SKS berasal dari [MatkulReference].
 ///
 /// **Status backend:** pengajuan KRS belum diimplementasikan. Tombol ajukan
 /// sengaja dinonaktifkan agar tidak menampilkan sukses palsu.
@@ -54,12 +57,23 @@ class _KrsScreenState extends State<KrsScreen> {
     _krsController = KrsController(
       repository: _repository,
       npm: widget.controller.session?.npm ?? '',
+      period: widget.controller.periodController.period,
     );
+    widget.controller.periodController.addListener(_onPeriodChanged);
+    if (widget.controller.periodController.state is LoadIdle) {
+      unawaited(widget.controller.loadAcademicPeriod());
+    }
     _checkAccess();
+  }
+
+  void _onPeriodChanged() {
+    if (!mounted) return;
+    _krsController.setPeriod(widget.controller.periodController.period);
   }
 
   @override
   void dispose() {
+    widget.controller.periodController.removeListener(_onPeriodChanged);
     _krsController.dispose();
     super.dispose();
   }

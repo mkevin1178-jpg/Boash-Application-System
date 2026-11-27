@@ -12,7 +12,7 @@ abstract class KrsRemoteDataSource {
   Future<List<KrsItem>> fetchByNpm(String npm);
 }
 
-/// Implementasi HTTP untuk endpoint `GET /krs?npm=<NPM>`.
+/// Implementasi HTTP untuk endpoint `GET /kontrak_mk?npm=<NPM>`.
 class KrsRemoteDataSourceImpl implements KrsRemoteDataSource {
   KrsRemoteDataSourceImpl({AppHttpClient? client})
     : _client = client ?? AppHttpClient();
@@ -28,7 +28,7 @@ class KrsRemoteDataSourceImpl implements KrsRemoteDataSource {
       );
     }
 
-    final response = await _client.get(ApiConfig.krsUri(trimmedNpm));
+    final response = await _client.get(ApiConfig.kontrakMkUri(trimmedNpm));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       debugPrint('[KRS] HTTP ${response.statusCode} untuk NPM $trimmedNpm');

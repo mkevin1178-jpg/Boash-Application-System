@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../shared/matkul_reference.dart';
+import '../../setting/domain/academic_period.dart';
 import '../data/models/krs_model.dart';
 import '../data/repositories/krs_repository.dart';
 
@@ -62,16 +63,33 @@ class KrsLoaded extends KrsState {
 
 /// ViewModel layar KRS berbasis [ChangeNotifier].
 class KrsController extends ChangeNotifier {
-  KrsController({required this.repository, required this.npm});
+  KrsController({
+    required this.repository,
+    required this.npm,
+    AcademicPeriod? period,
+  }) {
+    _period = period;
+  }
 
   final KrsRepository repository;
   final String npm;
 
   KrsState _state = const KrsLoading();
+  List<KrsItem> _items = const <KrsItem>[];
+  AcademicPeriod? _period;
   bool _running = false;
   bool _disposed = false;
 
   KrsState get state => _state;
+
+  /// Memperbarui periode aktif tanpa mengambil ulang data KRS.
+  void setPeriod(AcademicPeriod? period) {
+    if (_period == period) return;
+    _period = period;
+    if (_state is KrsLoaded && _items.isNotEmpty) {
+      _setState(KrsLoaded(_group(_items)));
+    }
+  }
 
   Future<void> load({bool force = false}) async {
     if (_running) return;
@@ -86,15 +104,19 @@ class KrsController extends ChangeNotifier {
       final items = await repository.fetchByNpm(npm);
 
       if (items.isEmpty) {
+        _items = const <KrsItem>[];
         _setState(KrsEmpty('Belum ada data KRS untuk NPM ${npm.trim()}.'));
         return;
       }
 
-      _setState(KrsLoaded(_group(items)));
+      _items = List<KrsItem>.unmodifiable(items);
+      _setState(KrsLoaded(_group(_items)));
     } on Failure catch (failure) {
+      _items = const <KrsItem>[];
       _setState(KrsError(failure.message));
     } catch (error) {
       debugPrint('[KRS] Kesalahan tak terduga: $error');
+      _items = const <KrsItem>[];
       _setState(
         const KrsError('Terjadi kesalahan yang tidak diketahui. Coba lagi.'),
       );
@@ -103,7 +125,7 @@ class KrsController extends ChangeNotifier {
     }
   }
 
-  static List<KrsGroup> _group(List<KrsItem> items) {
+  List<KrsGroup> _group(List<KrsItem> items) {
     final grouped = <String, List<KrsItem>>{};
 
     for (final item in items) {
@@ -137,12 +159,25 @@ class KrsController extends ChangeNotifier {
     }).toList();
 
     groups.sort((a, b) {
+      final activeA = _isActiveGroup(a);
+      final activeB = _isActiveGroup(b);
+      if (activeA != activeB) return activeA ? -1 : 1;
+
       final year = a.thnAkademik.compareTo(b.thnAkademik);
       if (year != 0) return year;
       return a.semester.compareTo(b.semester);
     });
 
     return List<KrsGroup>.unmodifiable(groups);
+  }
+
+  bool _isActiveGroup(KrsGroup group) {
+    final period = _period;
+    if (period == null) return false;
+    return period.matchesTerm(
+      group.thnAkademik,
+      semester: group.semester.toString(),
+    );
   }
 
   void _setState(KrsState next) {

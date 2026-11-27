@@ -1,4 +1,4 @@
-/// Satu baris KRS mahasiswa dari endpoint `/krs`.
+/// Satu baris KRS mahasiswa dari endpoint `/kontrak_mk`.
 ///
 /// Field `id` dari API campur tipe (int dan string), sedangkan `semester`
 /// dan `status` juga bisa berbentuk string. Semua di-parse dengan aman.

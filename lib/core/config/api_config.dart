@@ -9,7 +9,7 @@ class ApiConfig {
   static const String nilaiBaseUrl =
       'https://6adab9277512f497b30020ef.mockapi.io';
 
-  /// Base URL MockAPI untuk data akademik: KRS dan mahasiswa (Host B).
+  /// Base URL MockAPI untuk data profil mahasiswa (Host B).
   static const String akademikBaseUrl =
       'https://6aed363dfc3b911e6fd60ab2.mockapi.io';
 
@@ -18,9 +18,6 @@ class ApiConfig {
 
   /// Path endpoint daftar nilai.
   static const String nilaiPath = '/nilai';
-
-  /// Path endpoint KRS.
-  static const String krsPath = '/krs';
 
   /// Path endpoint profil mahasiswa.
   static const String mahasiswaPath = '/mahasiswa';
@@ -58,10 +55,6 @@ class ApiConfig {
   /// Membuat URI `GET /nilai?npm=<NPM>` dengan query yang aman.
   static Uri nilaiUri(String npm) =>
       _withQuery(nilaiBaseUrl, nilaiPath, 'npm', npm);
-
-  /// Membuat URI `GET /krs?npm=<NPM>` dengan query yang aman.
-  static Uri krsUri(String npm) =>
-      _withQuery(akademikBaseUrl, krsPath, 'npm', npm);
 
   /// Membuat URI `GET /mahasiswa?npm=<NPM>` dengan query yang aman.
   static Uri mahasiswaUri(String npm) =>
