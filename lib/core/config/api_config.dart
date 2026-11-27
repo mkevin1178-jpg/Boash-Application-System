@@ -43,6 +43,15 @@ class ApiConfig {
   /// Path endpoint informasi kampus.
   static const String informasiPath = '/informasi';
 
+  /// Path endpoint pengaturan periode akademik.
+  static const String settingPath = '/setting';
+
+  /// Path endpoint kontrak mata kuliah mahasiswa.
+  static const String kontrakMkPath = '/kontrak_mk';
+
+  /// Path endpoint paket mata kuliah yang dapat diajukan.
+  static const String matkulPaketPath = '/matkul_paket';
+
   /// Batas waktu seluruh request HTTP.
   static const Duration timeout = Duration(seconds: 15);
 
@@ -75,6 +84,16 @@ class ApiConfig {
   static Uri beritaUri() => Uri.parse('$basBaseUrl$beritaPath');
 
   static Uri informasiUri() => Uri.parse('$basBaseUrl$informasiPath');
+
+  /// Pengaturan tidak memiliki field NPM.
+  static Uri settingUri() => Uri.parse('$basBaseUrl$settingPath');
+
+  /// Kontrak mata kuliah dan paket mata kuliah selalu difilter per NPM.
+  static Uri kontrakMkUri(String npm) =>
+      _withQuery(basBaseUrl, kontrakMkPath, 'npm', npm);
+
+  static Uri matkulPaketUri(String npm) =>
+      _withQuery(basBaseUrl, matkulPaketPath, 'npm', npm);
 
   /// URI untuk POST ke path yang sudah didefinisikan di atas.
   static Uri postUri(String path) => Uri.parse('$basBaseUrl$path');
