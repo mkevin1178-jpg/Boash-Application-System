@@ -11,6 +11,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/demo_note.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/status_badge.dart';
 import 'qr_scanner_screen.dart';
@@ -85,59 +86,80 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: AsyncBuilder<List<AttendanceRecord>>(
-        controller: _attendanceController,
-        loadingMessage: 'Memuat rekap presensi...',
-        isEmpty: (data) => data.isEmpty,
-        emptyTitle: 'Belum ada data presensi',
-        emptyMessage: 'Rekap presensi semester ini belum tersedia.',
-        emptyIcon: Icons.fact_check_outlined,
-        builder: (context, records) => RefreshIndicator(
-          onRefresh: () => _attendanceController.load(force: true),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.pageH,
-              AppSpacing.lg,
+              AppSpacing.sm,
               AppSpacing.pageH,
-              AppSpacing.pageBottom,
+              0,
             ),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              AppButton(
-                label: 'Scan QR Presensi',
-                icon: Icons.qr_code_scanner,
-                onPressed: _scanQr,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              for (final record in records)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: _AttendanceCard(record: record),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              const SectionTitle(title: 'Riwayat scan QR'),
-              const SizedBox(height: AppSpacing.md),
-              AsyncBuilder<List<AttendanceLog>>(
-                controller: _logsController,
-                loadingMessage: 'Memuat riwayat scan...',
-                errorTitle: 'Riwayat scan tidak tersedia',
-                isEmpty: (logs) => logs.isEmpty,
-                emptyTitle: 'Belum ada riwayat scan QR',
-                emptyMessage: 'Hasil scan QR presensi akan muncul di sini.',
-                emptyIcon: Icons.qr_code_scanner,
-                builder: (context, logs) => Column(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DemoNote(text: 'Presensi: data simulasi', compact: true),
+            ),
+          ),
+          Expanded(
+            child: AsyncBuilder<List<AttendanceRecord>>(
+              controller: _attendanceController,
+              loadingMessage: 'Memuat rekap presensi...',
+              isEmpty: (data) => data.isEmpty,
+              emptyTitle: 'Belum ada data presensi',
+              emptyMessage: 'Rekap presensi semester ini belum tersedia.',
+              emptyIcon: Icons.fact_check_outlined,
+              builder: (context, records) => RefreshIndicator(
+                onRefresh: () => _attendanceController.load(force: true),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageH,
+                    AppSpacing.lg,
+                    AppSpacing.pageH,
+                    AppSpacing.pageBottom,
+                  ),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    for (final log in logs)
+                    AppButton(
+                      label: 'Scan QR Presensi',
+                      icon: Icons.qr_code_scanner,
+                      onPressed: _scanQr,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    for (final record in records)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: _AttendanceLogCard(log: log),
+                        child: _AttendanceCard(record: record),
                       ),
+                    const SizedBox(height: AppSpacing.md),
+                    const SectionTitle(title: 'Riwayat scan QR'),
+                    const SizedBox(height: AppSpacing.md),
+                    AsyncBuilder<List<AttendanceLog>>(
+                      controller: _logsController,
+                      loadingMessage: 'Memuat riwayat scan...',
+                      errorTitle: 'Riwayat scan tidak tersedia',
+                      isEmpty: (logs) => logs.isEmpty,
+                      emptyTitle: 'Belum ada riwayat scan QR',
+                      emptyMessage:
+                          'Hasil scan QR presensi akan muncul di sini.',
+                      emptyIcon: Icons.qr_code_scanner,
+                      builder: (context, logs) => Column(
+                        children: [
+                          for (final log in logs)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.md,
+                              ),
+                              child: _AttendanceLogCard(log: log),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

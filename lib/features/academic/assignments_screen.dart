@@ -9,6 +9,7 @@ import '../../state/app_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/demo_note.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/status_badge.dart';
 import 'assignment_detail_screen.dart';
@@ -60,6 +61,18 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
             const PageHeader(
               title: 'Tugas',
               subtitle: 'Daftar tugas dan status pengerjaan',
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.pageH,
+                AppSpacing.sm,
+                AppSpacing.pageH,
+                0,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: DemoNote(text: 'Tugas: data simulasi', compact: true),
+              ),
             ),
             Expanded(
               child: AsyncBuilder<List<Assignment>>(

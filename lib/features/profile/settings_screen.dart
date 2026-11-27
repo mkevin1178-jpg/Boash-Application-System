@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/demo_note.dart';
 
 /// Halaman pengaturan aplikasi.
 ///
@@ -35,6 +36,14 @@ class SettingsScreen extends StatelessWidget {
           AppSpacing.pageBottom,
         ),
         children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: DemoNote(
+              text: 'Informasi kampus: data simulasi',
+              compact: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           const _SectionLabel('Tampilan'),
           const SizedBox(height: AppSpacing.sm),
           AppCard(

@@ -13,6 +13,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/demo_note.dart';
 import '../../widgets/profile_avatar.dart';
 
 /// Halaman Kartu Tanda Mahasiswa (KTM) - versi demo.
@@ -302,6 +303,14 @@ class _KtmScreenState extends State<KtmScreen> {
           AppSpacing.pageBottom,
         ),
         children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: DemoNote(
+              text: 'KTM prototype: data simulasi',
+              compact: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           _buildCard(
             context,
             fullName: fullName,

@@ -7,6 +7,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/demo_note.dart';
 import '../../widgets/status_badge.dart';
 
 /// Halaman detail tugas.
@@ -84,6 +85,11 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
           AppSpacing.pageBottom,
         ),
         children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: DemoNote(text: 'Tugas: data simulasi', compact: true),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           AppCard(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
