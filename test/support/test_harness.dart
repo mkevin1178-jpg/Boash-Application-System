@@ -14,6 +14,10 @@ import 'package:bas/features/mahasiswa/data/models/mahasiswa_model.dart';
 import 'package:bas/features/mahasiswa/data/repositories/mahasiswa_repository.dart';
 import 'package:bas/features/news/data/models/berita_model.dart';
 import 'package:bas/features/news/data/repositories/berita_repository.dart';
+import 'package:bas/features/krs/data/models/krs_model.dart';
+import 'package:bas/features/krs/data/models/matkul_paket_model.dart';
+import 'package:bas/features/krs/data/repositories/krs_repository.dart';
+import 'package:bas/features/krs/data/repositories/matkul_paket_repository.dart';
 import 'package:bas/features/setting/data/models/setting_model.dart';
 import 'package:bas/features/setting/data/repositories/setting_repository.dart';
 import 'package:bas/state/app_controller.dart';
@@ -226,4 +230,53 @@ class FakeInformasiRepository implements InformasiRepository {
             item.informasiDari.trim() == InformasiRepository.sofiSourceName,
       )
       .toList(growable: false);
+}
+
+class FakeKrsRepository implements KrsRepository {
+  FakeKrsRepository({this.records = const <KrsItem>[]});
+
+  final List<KrsItem> records;
+
+  @override
+  Future<List<KrsItem>> fetchByNpm(String npm) async =>
+      records.where((item) => item.npm == npm.trim()).toList(growable: false);
+}
+
+class FakeMatkulPaketRepository implements MatkulPaketRepository {
+  FakeMatkulPaketRepository({
+    this.records = const <MatkulPaketItem>[],
+    this.failCodes = const <String>{},
+  });
+
+  final List<MatkulPaketItem> records;
+  final Set<String> failCodes;
+  final List<String> submittedPayloads = <String>[];
+
+  @override
+  Future<List<MatkulPaketItem>> fetchByNpm(String npm) async =>
+      records.where((item) => item.npm == npm.trim()).toList(growable: false);
+
+  @override
+  Future<KrsSubmitResult> submit(
+    List<MatkulPaketItem> items,
+    String npm,
+  ) async {
+    final successfulKeys = <String>[];
+    final failed = <String>[];
+
+    for (final item in items) {
+      submittedPayloads.add(item.toKontrakPayload(npm).toString());
+      if (failCodes.contains(item.kdMatkul)) {
+        failed.add('${item.kdMatkul}: server menolak permintaan');
+      } else {
+        successfulKeys.add(item.key);
+      }
+    }
+
+    return KrsSubmitResult(
+      successCount: successfulKeys.length,
+      successfulKeys: successfulKeys,
+      failed: failed,
+    );
+  }
 }

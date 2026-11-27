@@ -41,6 +41,9 @@ class KrsItem {
   /// Nilai mentah `status` (0/1). Artinya BELUM DIKONFIRMASI.
   final int statusRaw;
 
+  /// Kunci unik untuk dedupe dan penandaan "sudah diajukan".
+  String get key => '$kdMatkul#$thnAkademik#$semester';
+
   String get semesterLabel {
     if (thnAkademik.isEmpty && semester == 0) return '-';
     final name = semester == 0

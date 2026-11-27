@@ -11,16 +11,18 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/academic_period_banner.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
-import '../../widgets/app_snackbar.dart';
 import '../../widgets/contact_admin_dialog.dart';
 import '../../widgets/demo_note.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/loading_view.dart';
 import '../../widgets/status_badge.dart';
+import 'krs_submission_screen.dart';
 import '../krs/data/datasources/krs_remote_ds.dart';
+import '../krs/data/datasources/matkul_paket_remote_ds.dart';
 import '../krs/data/models/krs_model.dart';
 import '../krs/data/repositories/krs_repository.dart';
+import '../krs/data/repositories/matkul_paket_repository.dart';
 import '../krs/presentation/krs_controller.dart';
 
 /// Halaman KRS (Kartu Rencana Studi) — diakses melalui Akademik → KRS.
@@ -29,15 +31,23 @@ import '../krs/presentation/krs_controller.dart';
 /// tahun akademik + semester, dengan periode aktif dari `/setting` di atas.
 /// Nama matkul dan SKS berasal dari [MatkulReference].
 ///
-/// **Status backend:** pengajuan KRS belum diimplementasikan. Tombol ajukan
-/// sengaja dinonaktifkan agar tidak menampilkan sukses palsu.
+/// Tombol ajukan membuka form dari `/matkul_paket` dan mengirim satu
+/// `POST /kontrak_mk` per mata kuliah yang dipilih.
 class KrsScreen extends StatefulWidget {
-  const KrsScreen({super.key, required this.controller, this.repository});
+  const KrsScreen({
+    super.key,
+    required this.controller,
+    this.repository,
+    this.submissionRepository,
+  });
 
   final AppController controller;
 
   /// Opsional untuk pengujian; bila null dibuat repository HTTP default.
   final KrsRepository? repository;
+
+  /// Opsional untuk pengujian form pengajuan KRS.
+  final MatkulPaketRepository? submissionRepository;
 
   @override
   State<KrsScreen> createState() => _KrsScreenState();
@@ -45,15 +55,20 @@ class KrsScreen extends StatefulWidget {
 
 class _KrsScreenState extends State<KrsScreen> {
   late final KrsRepository _repository;
+  late final MatkulPaketRepository _submissionRepository;
   late final KrsController _krsController;
   LoadState<KrsAccess> _accessState = const LoadIdle<KrsAccess>();
   bool _krsLoadStarted = false;
+  bool _openingSubmission = false;
 
   @override
   void initState() {
     super.initState();
     _repository =
         widget.repository ?? KrsRepositoryImpl(KrsRemoteDataSourceImpl());
+    _submissionRepository =
+        widget.submissionRepository ??
+        MatkulPaketRepositoryImpl(MatkulPaketRemoteDataSourceImpl());
     _krsController = KrsController(
       repository: _repository,
       npm: widget.controller.session?.npm ?? '',
@@ -104,19 +119,37 @@ class _KrsScreenState extends State<KrsScreen> {
   }
 
   Future<void> _submitKrs() async {
-    final access = await widget.controller.loadKrsAccess();
-    if (!mounted) return;
-    if (access == null || !access.canInputKrs) {
-      await showContactAdminDialog(context, detail: access?.message);
-      return;
+    if (_openingSubmission) return;
+    _openingSubmission = true;
+    try {
+      final access = await widget.controller.loadKrsAccess();
+      if (!mounted) return;
+      if (access == null || !access.canInputKrs) {
+        await showContactAdminDialog(context, detail: access?.message);
+        return;
+      }
+      final rechecked = await widget.controller.loadKrsAccess();
+      if (!mounted) return;
+      if (rechecked == null || !rechecked.canInputKrs) {
+        await showContactAdminDialog(context, detail: rechecked?.message);
+        return;
+      }
+
+      final refreshed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => KrsSubmissionScreen(
+            npm: widget.controller.session?.npm ?? '',
+            period: widget.controller.periodController.period,
+            submittedKeys: _krsController.items.map((item) => item.key).toSet(),
+            repository: _submissionRepository,
+          ),
+        ),
+      );
+      if (!mounted || refreshed != true) return;
+      await _krsController.load(force: true);
+    } finally {
+      _openingSubmission = false;
     }
-    final rechecked = await widget.controller.loadKrsAccess();
-    if (!mounted) return;
-    if (rechecked == null || !rechecked.canInputKrs) {
-      await showContactAdminDialog(context, detail: rechecked?.message);
-      return;
-    }
-    showAppSnackBar(context, 'Pengajuan KRS belum tersedia di server.');
   }
 
   Future<void> _refresh() => _krsController.load(force: true);
@@ -281,7 +314,7 @@ class _SubmissionBar extends StatelessWidget {
         children: [
           Text(
             access.canInputKrs
-                ? 'Pengajuan KRS belum terhubung ke server.'
+                ? 'Pilih mata kuliah dari paket aktif lalu kirim pengajuan.'
                 : access.message,
             textAlign: TextAlign.center,
             style: const TextStyle(

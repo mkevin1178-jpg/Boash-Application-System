@@ -82,6 +82,9 @@ class KrsController extends ChangeNotifier {
 
   KrsState get state => _state;
 
+  /// Data mentah terakhir untuk dipakai form pengajuan KRS.
+  List<KrsItem> get items => List<KrsItem>.unmodifiable(_items);
+
   /// Memperbarui periode aktif tanpa mengambil ulang data KRS.
   void setPeriod(AcademicPeriod? period) {
     if (_period == period) return;

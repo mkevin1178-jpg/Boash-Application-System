@@ -1,8 +1,6 @@
 import 'package:bas/features/academic/academic_screen.dart';
 import 'package:bas/features/academic/krs_screen.dart';
 import 'package:bas/features/finance/data/repositories/finance_repository.dart';
-import 'package:bas/features/krs/data/models/krs_model.dart';
-import 'package:bas/features/krs/data/repositories/krs_repository.dart';
 import 'package:bas/state/app_controller.dart';
 import 'package:bas/state/app_session.dart';
 import 'package:bas/state/session_storage.dart';
@@ -27,11 +25,6 @@ AppSession _makeSession() => const AppSession(
   academicYear: '2023/2024',
   validUntil: AppSession.demoValidUntil,
 );
-
-class _EmptyKrsRepository implements KrsRepository {
-  @override
-  Future<List<KrsItem>> fetchByNpm(String npm) async => const <KrsItem>[];
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -206,7 +199,11 @@ void main() {
 
       await tester.pumpWidget(
         wrapWithTheme(
-          KrsScreen(controller: controller, repository: _EmptyKrsRepository()),
+          KrsScreen(
+            controller: controller,
+            repository: FakeKrsRepository(),
+            submissionRepository: FakeMatkulPaketRepository(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -215,10 +212,8 @@ void main() {
       await tester.tap(find.text('AJUKAN KRS'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Pengajuan KRS belum tersedia di server.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pengajuan KRS'), findsOneWidget);
+      expect(find.text('Periode akademik belum tersedia.'), findsOneWidget);
     });
   });
 }
