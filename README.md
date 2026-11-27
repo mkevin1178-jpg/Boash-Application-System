@@ -3,12 +3,15 @@
 Aplikasi mobile **beta** sistem informasi kampus untuk tugas
 *Project-Based Learning* (PBL). Boash Student App adalah prototipe
 pengalaman mahasiswa: melihat jadwal kuliah, materi, tugas, nilai,
-presensi, pengumuman kampus, dan profil demo dalam satu aplikasi.
+presensi, pengumuman kampus, KRS, DHS, dan profil dalam satu aplikasi.
 
-> **Penting:** seluruh data pada aplikasi ini adalah **data contoh
-> (simulasi)**. Aplikasi ini **tidak** terhubung ke SIAKAD atau sistem
-> informasi kampus mana pun, dan login pada aplikasi ini **bukan
-> autentikasi resmi kampus**.
+Profil, periode akademik, KRS, pengajuan KRS, nilai, dan DHS diambil dari
+MockAPI BAS. Jadwal, materi, tugas, presensi, pengumuman, KTM, dan statistik
+profil tetap berupa **data simulasi** dan diberi penanda di aplikasi.
+
+> **Penting:** aplikasi ini **tidak** terhubung ke SIAKAD resmi. Login
+> memeriksa NPM ke API contoh, tetapi kata sandi hanya divalidasi lokal dan
+> **bukan autentikasi kampus**.
 
 ---
 
@@ -16,11 +19,11 @@ presensi, pengumuman kampus, dan profil demo dalam satu aplikasi.
 
 | Menu | Isi |
 | --- | --- |
-| **Beranda** | Sapaan mahasiswa, foto profil demo, jadwal kuliah hari ini, tugas terdekat beserta tenggat, pengumuman kampus terbaru, akses cepat ke fitur akademik |
+| **Beranda** | Sapaan mahasiswa, foto profil dari API (fallback avatar), jadwal kuliah hari ini, tugas terdekat beserta tenggat, pengumuman kampus terbaru, akses cepat ke fitur akademik |
 | **Jadwal** | Jadwal harian dan mingguan, penanda hari aktif, detail kelas (jam, mata kuliah, ruang, dosen contoh) |
-| **Akademik** | Hub Materi, Tugas, Nilai, Presensi (termasuk Scan QR demo), KTM, KRS, dan DHS |
+| **Akademik** | Hub Materi, Tugas, Nilai, Presensi (termasuk Scan QR demo), KTM, KRS, pengajuan KRS, dan DHS |
 | **Pengumuman** | Daftar pengumuman kampus (kategori + tanggal), penanda belum dibaca, halaman detail pengumuman |
-| **Profil** | Profil demo, statistik contoh, menu KTM / Pengaturan / Tentang, konfirmasi logout, pembersihan sesi demo |
+| **Profil** | Profil dari API, statistik contoh berlabel, menu KTM / Pengaturan / Tentang, konfirmasi logout, pembersihan sesi |
 
 State tiap halaman dipertahankan saat berpindah menu bottom navigation.
 
@@ -53,21 +56,24 @@ sudah tersedia sebagai hasil `flutter create`.
 
 ## Login demo
 
-Aplikasi memakai login demo lokal dengan NPM dan kata sandi minimal.
-Profil akademik selain NPM menggunakan data contoh. Alurnya:
+Aplikasi memeriksa NPM ke endpoint `/mahasiswa`, tetapi kata sandi tetap
+berupa aturan demo lokal. Alurnya:
 
 ```text
-Splash → Login → Validasi format NPM/kata sandi → Sesi demo → Dashboard
+Splash → Login → Validasi format → GET /mahasiswa?npm → Sesi → Dashboard
 ```
 
 1. Masukkan NPM (minimal 5 digit) dan kata sandi (minimal 4 karakter).
-2. Tekan **MASUK** untuk membuat sesi demo lokal.
+2. Tekan **MASUK**. NPM yang tidak terdaftar ditolak dengan pesan
+   "NPM tidak terdaftar."; kegagalan jaringan tidak membuat login diam-diam
+   berhasil.
 
-Karakter login demo:
+Karakter login:
 
-- **Bukan** autentikasi resmi kampus. Tidak ada kredensial asli, tidak ada
-  data mahasiswa nyata, dan tidak ada pencatatan ke server kampus.
-- Login hanya memeriksa format input; bukan verifikasi identitas kampus.
+- **Bukan** autentikasi resmi kampus. Data profil berasal dari MockAPI BAS,
+  bukan SIAKAD; kata sandi tidak pernah dikirim ke server.
+- Field yang tidak disediakan API (fakultas, semester, masa berlaku KTM)
+  memakai nilai berlabel "(demo)".
 - Tombol login dinonaktifkan selama proses berlangsung agar tidak terjadi
   permintaan ganda.
 - Sesi disimpan secara lokal (`shared_preferences`, kunci `bas.session.v1`)
@@ -79,6 +85,26 @@ Karakter login demo:
 - **Logout** menghapus sesi tersimpan, sehingga pembukaan aplikasi
   berikutnya memerlukan login lagi. Data sesi rusak dibersihkan otomatis
   dan tidak membuat aplikasi crash.
+
+---
+
+## Sumber data API
+
+Seluruh URL hanya didefinisikan di `lib/core/config/api_config.dart`.
+
+| Data | Endpoint | Perlakuan di aplikasi |
+| --- | --- | --- |
+| Profil mahasiswa | `GET /mahasiswa?npm=` | Filter ulang per NPM setelah trim; nama dibersihkan dari spasi akhir |
+| Periode akademik | `GET /setting` | Record `status == "1"` dengan `id` terbesar; tanggal efektif dalam WIB |
+| KRS mahasiswa | `GET /kontrak_mk?npm=` | Dedupe `(kd_matkul, thn_akademik, semester)`; `status` disimpan mentah sebagai `statusRaw` |
+| Paket pengajuan KRS | `GET /matkul_paket?npm=` | Difilter sesuai tahun akademik + `semester_now` aktif |
+| Pengajuan KRS | `POST /kontrak_mk` | Satu permintaan per mata kuliah; sukses hanya bila respons 2xx |
+| Nilai dan DHS | `GET /nilai?npm=` + data KRS | Satu jalur data; tidak ada fallback diam-diam ke nilai demo |
+
+Periode aktif dari `/setting` dipakai pada banner akademik, filter paket KRS,
+dan penentuan jendela pendaftaran. Kode mata kuliah yang belum ada di
+`lib/shared/matkul_reference.dart` tetap ditampilkan apa adanya dengan
+keterangan "SKS belum tersedia" dan tidak dihitung ke total SKS.
 
 ---
 
@@ -104,10 +130,11 @@ merah "!" pada tile KRS; mengetuk tile atau tombol **AJUKAN KRS** menampilkan
 dialog "Hubungi administrasi kampus.". Status masih bisa dimuat ulang lewat
 tombol **Coba lagi** / pull-to-refresh pada layar KRS.
 
-> **Asumsi:** endpoint `/krs` belum menyediakan `thn_akademik_now` dan
-> `semester_now` (respons 404 saat contoh data diambil), sehingga term aktif
-> dipakai dari record finance terbaru. Idealnya backend menyediakan field
-> status izin KRS eksplisit; TODO ini dicatat di kode repository.
+> **Catatan:** aturan izin ini tetap memakai data finance. Bila field izin
+> eksplisit tidak ada, term aktif diambil dari record finance terbaru.
+> Sementara itu, periode akademik aktif untuk banner dan form pengajuan
+> berasal dari `/setting`. Field `status` pada `/kontrak_mk` belum memiliki
+> arti resmi, jadi ditampilkan netral sebagai `Status: 0/1/2`.
 
 ---
 
@@ -118,16 +145,17 @@ Semua data berikut adalah data contoh dan diberi penanda visual
 
 | Fitur | Catatan |
 | --- | --- |
-| Login | Sesi demo lokal berdasarkan format NPM, bukan SIAKAD |
-| Foto profil | Avatar fallback untuk sesi demo lokal |
-| Jadwal, materi, tugas, nilai, presensi, pengumuman | Hard-coded di `lib/data/demo_data.dart` |
+| Login | Kata sandi lokal; NPM diperiksa ke API contoh, bukan SIAKAD |
+| Foto profil | Avatar fallback bila `foto` dari API tidak dapat dimuat |
+| Jadwal, materi, tugas, presensi, pengumuman | Hard-coded di `lib/data/demo_data.dart` |
+| Statistik profil | Angka contoh dari `DemoData`, bukan hasil API |
 | Tombol kumpulkan tugas | Simulasi — tidak mengirim berkas ke mana pun |
 | Tombol simpan / bagikan KTM | Simulasi — tidak menyimpan berkas |
 | Barcode pada KTM | **Dekoratif**, bukan barcode yang dapat discan untuk verifikasi |
 | Scan QR Presensi | Validasi jadwal dan kedaluwarsa; log per NPM hanya di memori aplikasi |
-| Statistik profil (IPK, SKS, jumlah mata kuliah) | Angka contoh |
 
-Tidak ada backend baru, tidak ada integrasi SIAKAD, dan tidak ada
+Profil, periode, KRS, pengajuan KRS, nilai, dan DHS berasal dari API contoh
+BAS, bukan dari `DemoData`. Tidak ada integrasi SIAKAD dan tidak ada
 kredensial sensitif di dalam source code.
 
 ---
@@ -136,17 +164,26 @@ kredensial sensitif di dalam source code.
 
 ```text
 lib/
-├── main.dart               # entry point + AppRoot (splash → login/dashboard) + tema
+├── main.dart               # entry point + AppRoot + bootstrap sesi/periode
 ├── app/app_theme.dart      # ThemeData terpusat
-├── core/                   # LoadState, AsyncController, AsyncBuilder, format tanggal
-├── models/                 # model data (course, assignment, announcement, ...)
-├── data/                   # sumber data demo + repository
-├── services/              # API nilai dan validasi QR presensi demo
+├── core/
+│   ├── config/             # ApiConfig: satu-satunya URL endpoint
+│   ├── network/            # AppHttpClient + ApiFetcher
+│   ├── load_state.dart     # LoadIdle/LoadLoading/LoadSuccess/LoadError
+│   └── json_parser.dart    # parser aman untuk int/string/double
+├── data/                   # DemoData + DemoRepository (berlabel)
+├── features/
+│   ├── setting/            # model/repository/controller periode dari /setting
+│   ├── krs/                # KRS + paket + pengajuan dari API
+│   ├── nilai/, dhs/        # nilai dan DHS dari API + KRS
+│   ├── academic/           # dashboard akademik, KRS, KTM, tugas, presensi
+│   └── auth/, profile/     # login, profil, pengaturan
+├── models/                 # model data demo
+├── services/               # validasi QR presensi demo
+├── shared/                 # referensi kode→nama/SKS, DemoNote
 ├── state/                  # AppSession + SessionStorage + AppController
 ├── theme/                  # token warna, spacing, radius, tipografi
-├── widgets/                # komponen reusable
-└── features/               # splash, auth, shell, dashboard, schedule,
-                            # academic, announcements, profile
+└── widgets/                # komponen reusable + period banner
 ```
 
 ---
@@ -167,9 +204,16 @@ kamera atau jaringan:
 | `test/qr_attendance_flow_test.dart` | Scan palsu, kegagalan simpan, riwayat kosong, tile Akademik |
 | `test/bas_api_repositories_test.dart` | Aturan izin KRS: tanpa record, pembayaran valid, `bdeleted`, error API |
 | `test/session_krs_ui_test.dart` | JSON sesi, restore/logout, badge "!", dialog dan tombol AJUKAN KRS |
+| `test/mahasiswa_model_test.dart`, `test/bas_api_models_test.dart` | Parsing profil, nilai, dan KRS dari respons API |
+| `test/bas_api_screens_test.dart`, `test/bas_api_repositories_test.dart` | Alur layar API dan aturan izin KRS |
+| `test/setting_period_test.dart` | `/setting`: status aktif, id terbesar, dedupe, WIB, normalization semester |
+| `test/krs_repository_test.dart`, `test/krs_submission_test.dart` | Grouping KRS, urutan term aktif, filter paket, submit, partial failure |
+| `test/demo_data_audit_test.dart` | Audit identitas hard-code, fallback nilai, dan label data demo |
+| `test/dhs_merge_test.dart`, `test/ips_calculator_test.dart`, `test/nilai_model_test.dart` | DHS gabungan, IPS/IPK, dan parsing nilai |
 
-Status verifikasi terbaru: `flutter analyze` → **No issues found!**;
-`flutter test` → **All tests passed!** (100 pengujian).
+Status verifikasi terbaru: `dart format lib test`, `flutter analyze` →
+**No issues found!**; `flutter test --reporter compact` → **All tests
+passed!** (123 pengujian).
 
 ---
 
@@ -189,7 +233,7 @@ Status verifikasi terbaru: `flutter analyze` → **No issues found!**;
 
 - Flutter 3.47.x · Dart 3.13.x
 - `google_fonts` — font Poppins
-- `http` — pemanggilan API nilai demo
+- `http` — pemanggilan API BAS (profil, periode, KRS, paket, nilai)
 - `mobile_scanner` — pemindaian QR dari kamera
 - Tanpa package state management; memakai `ChangeNotifier` bawaan Flutter
-- Versi aplikasi: **2.0** (prototipe PBL, data simulasi)
+- Versi aplikasi: **2.0** (prototipe PBL; sebagian data API, sebagian simulasi)

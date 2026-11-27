@@ -28,17 +28,13 @@ class MatkulInfo {
 ///   - tidak dihitung dalam IPS/IPK karena SKS-nya tidak diketahui,
 ///   - diberi indikator peringatan di layar KRS dan Nilai.
 ///
-/// Segera isi entri berikut setelah data resmi diterima:
+/// Segera isi entri berikut setelah data resmi diterima (nama/SKS sengaja
+/// tidak dikarang):
 ///
-///   'GC311': MatkulInfo(kode: 'GC311', nama: '...', sks: ...),
-///   'GC319': MatkulInfo(kode: 'GC319', nama: '...', sks: ...),
-///   'IF501': MatkulInfo(kode: 'IF501', nama: '...', sks: ...),
-///   'IF502': MatkulInfo(kode: 'IF502', nama: '...', sks: ...),
-///   'IF503': MatkulInfo(kode: 'IF503', nama: '...', sks: ...),
-///   'IF504': MatkulInfo(kode: 'IF504', nama: '...', sks: ...),
-///   'IF505': MatkulInfo(kode: 'IF505', nama: '...', sks: ...),
-///   'IF506': MatkulInfo(kode: 'IF506', nama: '...', sks: ...),
-///   'IF507': MatkulInfo(kode: 'IF507', nama: '...', sks: ...),
+///   FK018, FK019, FK218, FK304, FK307, FK321, FK322, FK323,
+///   GC213, GC227, GC311, GC319, GC328, GC329,
+///   IE310, IE312, IE315, IE326, IE327, IE329, IE331, IE404, IE428,
+///   IF501, IF502, IF503, IF504, IF505, IF506, IF507.
 ///
 /// --------------------------------------------------------------------------
 class MatkulReference {
