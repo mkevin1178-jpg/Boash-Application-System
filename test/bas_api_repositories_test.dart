@@ -244,6 +244,79 @@ void main() {
       },
     );
 
+    test(
+      'izin KRS notGranted bila NPM tidak punya record pembayaran',
+      () async {
+        final mock = MockClient(
+          (request) async => _json(<Map<String, dynamic>>[
+            <String, dynamic>{'npm': '99999999', 'izin_krs': 'disetujui'},
+          ]),
+        );
+        addTearDown(mock.close);
+
+        final access = await FinanceRepositoryImpl(
+          FinanceRemoteDataSourceImpl(client: AppHttpClient(client: mock)),
+        ).checkKrsAccess(_npm);
+
+        expect(access.status, KrsAccessStatus.notGranted);
+        expect(access.canInputKrs, isFalse);
+      },
+    );
+
+    test(
+      'izin KRS granted dari pembayaran tidak dihapus pada term aktif',
+      () async {
+        final mock = MockClient((request) async {
+          return _json(<Map<String, dynamic>>[
+            <String, dynamic>{
+              'npm': _npm,
+              'thn_akademik': '2026/2027',
+              'semester': 'ganjil',
+              'npayment': '4500000',
+              'bdeleted': '0',
+              'ntype': '0',
+              'dentry': '2026-11-13 03:23:32',
+            },
+          ]);
+        });
+        addTearDown(mock.close);
+
+        final access = await FinanceRepositoryImpl(
+          FinanceRemoteDataSourceImpl(client: AppHttpClient(client: mock)),
+        ).checkKrsAccess(_npm);
+
+        expect(access.status, KrsAccessStatus.granted);
+        expect(access.canInputKrs, isTrue);
+        expect(access.message, contains('2026/2027|1'));
+      },
+    );
+
+    test(
+      'izin KRS tertutup bila semua pembayaran term aktif dihapus',
+      () async {
+        final mock = MockClient((request) async {
+          return _json(<Map<String, dynamic>>[
+            <String, dynamic>{
+              'npm': _npm,
+              'thn_akademik': '2026/2027',
+              'semester': 'ganjil',
+              'npayment': '4500000',
+              'bdeleted': '1',
+              'dentry': '2026-11-13 03:23:32',
+            },
+          ]);
+        });
+        addTearDown(mock.close);
+
+        final access = await FinanceRepositoryImpl(
+          FinanceRemoteDataSourceImpl(client: AppHttpClient(client: mock)),
+        ).checkKrsAccess(_npm);
+
+        expect(access.status, KrsAccessStatus.notGranted);
+        expect(access.canInputKrs, isFalse);
+      },
+    );
+
     test('kegagalan API Finance tidak membuka akses KRS', () async {
       final mock = MockClient(
         (request) async => _json(<Map<String, dynamic>>[], 500),

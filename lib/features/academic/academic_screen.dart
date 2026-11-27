@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../core/load_state.dart';
 import '../../data/demo_repository.dart';
 import '../../features/finance/data/repositories/finance_repository.dart';
 import '../../state/app_controller.dart';
@@ -41,6 +44,40 @@ class AcademicScreen extends StatefulWidget {
 }
 
 class _AcademicScreenState extends State<AcademicScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Status KRS disiapkan sekali di sini dan dipakai bareng layar KRS.
+    widget.controller.loadKrsAccess();
+  }
+
+  /// Mengambil hasil cache; bila masih berjalan, tunggu hingga selesai.
+  Future<KrsAccess?> _cachedKrsAccess() async {
+    final state = widget.controller.krsAccessState;
+    if (state is LoadSuccess<KrsAccess>) return state.data;
+    if (state is LoadIdle<KrsAccess>) {
+      return widget.controller.loadKrsAccess();
+    }
+
+    final completer = Completer<KrsAccess?>();
+    void listener() {
+      final current = widget.controller.krsAccessState;
+      if (current is LoadSuccess<KrsAccess> && !completer.isCompleted) {
+        completer.complete(current.data);
+      }
+      if (current is LoadIdle<KrsAccess> && !completer.isCompleted) {
+        completer.complete(null);
+      }
+    }
+
+    widget.controller.addListener(listener);
+    try {
+      return await completer.future;
+    } finally {
+      widget.controller.removeListener(listener);
+    }
+  }
+
   Future<void> _open(Widget screen) {
     return Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -57,7 +94,7 @@ class _AcademicScreenState extends State<AcademicScreen> {
       return;
     }
 
-    final access = await widget.controller.loadKrsAccess();
+    final access = await _cachedKrsAccess();
     if (!mounted) return;
 
     if (access == null) {

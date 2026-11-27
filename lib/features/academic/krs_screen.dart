@@ -62,25 +62,33 @@ class _KrsScreenState extends State<KrsScreen> {
     super.dispose();
   }
 
-  Future<void> _checkAccess() async {
+  Future<void> _checkAccess({bool force = false}) async {
+    final cached = widget.controller.krsAccessState;
+    if (!force && cached is LoadSuccess<KrsAccess>) {
+      await _applyAccess(cached.data);
+      return;
+    }
+
     setState(() => _accessState = const LoadLoading<KrsAccess>());
-    final access = await widget.controller.loadKrsAccess(force: true);
+    final access = await widget.controller.loadKrsAccess(force: force);
     if (!mounted) return;
-    setState(() {
-      _accessState = LoadSuccess<KrsAccess>(
-        access ??
-            KrsAccess.unverifiable('Pemeriksaan izin KRS masih berlangsung.'),
-      );
-    });
-    final granted = access != null && access.canInputKrs;
-    if (granted && !_krsLoadStarted) {
+    await _applyAccess(
+      access ??
+          KrsAccess.unverifiable('Pemeriksaan izin KRS masih berlangsung.'),
+    );
+  }
+
+  Future<void> _applyAccess(KrsAccess access) async {
+    if (!mounted) return;
+    setState(() => _accessState = LoadSuccess<KrsAccess>(access));
+    if (access.canInputKrs && !_krsLoadStarted) {
       _krsLoadStarted = true;
       await _krsController.load();
     }
   }
 
   Future<void> _submitKrs() async {
-    final access = await widget.controller.loadKrsAccess(force: true);
+    final access = await widget.controller.loadKrsAccess();
     if (!mounted) return;
     if (access == null || !access.canInputKrs) {
       showAppSnackBar(
@@ -113,7 +121,10 @@ class _KrsScreenState extends State<KrsScreen> {
     } else {
       final access = (accessState as LoadSuccess<KrsAccess>).data;
       if (!access.canInputKrs) {
-        body = _KrsLocked(access: access, onRetry: _checkAccess);
+        body = _KrsLocked(
+          access: access,
+          onRetry: () => _checkAccess(force: true),
+        );
       } else {
         body = Column(
           children: [

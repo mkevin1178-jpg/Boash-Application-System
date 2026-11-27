@@ -4,9 +4,16 @@ import '../datasources/finance_remote_ds.dart';
 import '../models/finance_model.dart';
 
 /// Status izin input KRS dari data Finance.
+///
+/// [granted] berasal dari field izin eksplisit atau dari pembayaran tidak
+/// dihapus pada term aktif. [unverifiable] tidak pernah membuka KRS.
 enum KrsAccessStatus { granted, pending, notGranted, unverifiable }
 
 /// Hasil pemeriksaan izin KRS untuk satu NPM.
+///
+/// Aturan lengkap ada di [FinanceRepositoryImpl.checkKrsAccess]. Pesan
+/// [deniedMessage] dipakai bersama oleh badge dan dialog agar tidak ada
+/// narasi yang berbeda antarlayar.
 class KrsAccess {
   const KrsAccess({required this.status, required this.message});
 
@@ -14,13 +21,13 @@ class KrsAccess {
     : this(status: KrsAccessStatus.unverifiable, message: message);
 
   static const String deniedMessage =
-      'Akses pengisian KRS belum diberikan oleh bagian Finance. Silakan '
-      'hubungi bagian Finance untuk mendapatkan persetujuan.';
+      'Akses pengisian KRS belum diberikan oleh bagian Finance. Pastikan '
+      'pembayaran term aktif sudah tercatat atau hubungi administrasi kampus.';
   static const String pendingMessage =
       'Izin pengisian KRS sedang menunggu persetujuan bagian Finance.';
   static const String missingFieldMessage =
-      'API Finance belum menyediakan field status persetujuan/input KRS. '
-      'Akses tetap tertutup sampai backend menyediakan status izin eksplisit.';
+      'API Finance belum menyediakan field status persetujuan/input KRS '
+      'maupun term aktif yang dapat dipakai untuk verifikasi.';
 
   final KrsAccessStatus status;
   final String message;
@@ -110,6 +117,28 @@ class FinanceRepositoryImpl implements FinanceRepository {
     }
   }
 
+  /// Aturan akses KRS (satu-satunya tempat keputusan diambil):
+  ///
+  /// a. Field izin eksplisit pada record terbaru milik NPM — bila backend
+  ///    menyediakannya — tetap menang dan memakai interpretasi lama.
+  /// b. Tanpa field izin, akses granted bila ada minimal satu pembayaran yang
+  ///    tidak dihapus (`bdeleted` kosong/`0`/`false`) pada term aktif.
+  ///    Term aktif diambil dari record finance terbaru NPM itu
+  ///    (`thn_akademik` + `semester`). Data nyata `/fin_mhs_payment` untuk NPM
+  ///    12523030 memuat `2026/2027` + `ganjil` dengan `bdeleted: "0"` dan
+  ///    tidak memiliki field izin sama sekali.
+  /// c. Tidak ada record pembayaran milik NPM → [KrsAccessStatus.notGranted].
+  ///    Term tidak dapat dibaca → [KrsAccessStatus.unverifiable] (jujur,
+  ///    tidak mengarang status akademik/keuangan).
+  /// d. Error jaringan/API → [KrsAccessStatus.unverifiable], tidak pernah
+  ///    granted.
+  ///
+  /// **Asumsi:** endpoint `/krs` belum menyediakan `thn_akademik_now` dan
+  /// `semester_now` (respons 404 saat pengambilan contoh), jadi term aktif
+  /// dipakai dari record finance terbaru. Format `ganjil`/`genap` dinormalkan
+  /// ke `1`/`2` bila suatu hari endpoint lain memakai angka.
+  /// TODO: idealnya backend menyediakan status izin KRS eksplisit sehingga
+  /// tidak perlu menyimpulkan izin dari pembayaran.
   @override
   Future<KrsAccess> checkKrsAccess(String npm) async {
     final trimmed = npm.trim();
@@ -134,10 +163,29 @@ class FinanceRepositoryImpl implements FinanceRepository {
 
       ownRows.sort((a, b) => _entryOrder(a).compareTo(_entryOrder(b)));
       final permission = _findPermissionField(ownRows.last);
-      if (permission == null) {
+      if (permission != null) {
+        return _interpret(permission.value);
+      }
+
+      final activeTerm = _term(ownRows.last);
+      if (activeTerm.isEmpty) {
         return KrsAccess.unverifiable(KrsAccess.missingFieldMessage);
       }
-      return _interpret(permission.value);
+
+      final paidForActiveTerm = ownRows.any(
+        (row) => _term(row) == activeTerm && _isNotDeleted(row),
+      );
+      if (!paidForActiveTerm) {
+        return const KrsAccess(
+          status: KrsAccessStatus.notGranted,
+          message: KrsAccess.deniedMessage,
+        );
+      }
+
+      return KrsAccess(
+        status: KrsAccessStatus.granted,
+        message: 'Terdapat pembayaran tidak dihapus untuk term $activeTerm.',
+      );
     } on Failure catch (failure) {
       return KrsAccess.unverifiable(
         'Gagal memverifikasi izin KRS: ${failure.message}',
@@ -145,6 +193,30 @@ class FinanceRepositoryImpl implements FinanceRepository {
     } catch (error) {
       return KrsAccess.unverifiable('Gagal memverifikasi izin KRS: $error');
     }
+  }
+
+  /// Kunci term: `tahun|semester`. Kosong bila salah satu field tidak ada.
+  String _term(Map<String, dynamic> row) {
+    final year = ApiJson.text(row['thn_akademik']);
+    final semester = ApiJson.text(row['semester'])
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), '');
+    if (year.isEmpty || semester.isEmpty) return '';
+    final normalized = switch (semester) {
+      'ganjil' || '1' => '1',
+      'genap' || '2' => '2',
+      _ => semester,
+    };
+    return '$year|$normalized';
+  }
+
+  /// `bdeleted` kosong/`0`/`false` berarti record tidak dihapus.
+  bool _isNotDeleted(Map<String, dynamic> row) {
+    final value = row['bdeleted'];
+    if (value == null) return true;
+    if (value is bool) return !value;
+    final text = ApiJson.text(value).toLowerCase();
+    return text.isEmpty || text == '0' || text == 'false';
   }
 
   String _entryOrder(Map<String, dynamic> row) {
