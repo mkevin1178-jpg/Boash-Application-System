@@ -15,6 +15,8 @@ import 'package:bas/features/mahasiswa/data/repositories/mahasiswa_repository.da
 import 'package:bas/features/news/data/models/berita_model.dart';
 import 'package:bas/features/news/data/repositories/berita_repository.dart';
 import 'package:bas/state/app_controller.dart';
+import 'package:bas/state/app_session.dart';
+import 'package:bas/state/session_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -65,6 +67,20 @@ const Mahasiswa demoMahasiswa = Mahasiswa(
 DemoRepository fastRepository({bool simulateFailure = false}) =>
     DemoRepository(latency: Duration.zero, simulateFailure: simulateFailure);
 
+/// Penyimpanan sesi di memori untuk pengujian tanpa plugin Flutter.
+class FakeSessionStorage implements SessionStorage {
+  AppSession? _session;
+
+  @override
+  Future<AppSession?> read() async => _session;
+
+  @override
+  Future<void> write(AppSession session) async => _session = session;
+
+  @override
+  Future<void> clear() async => _session = null;
+}
+
 /// Membuat [AppController] baru dengan data mahasiswa palsu.
 ///
 /// [withDemoUser] tidak lagi relevan (tidak ada randomuser.me),
@@ -72,12 +88,14 @@ DemoRepository fastRepository({bool simulateFailure = false}) =>
 Future<AppController> createController({
   bool withDemoUser = true,
   FinanceRepository? financeRepository,
+  SessionStorage? sessionStorage,
 }) async {
   return AppController(
     mahasiswaRepository: FakeMahasiswaRepository(
       records: const <Mahasiswa>[demoMahasiswa],
     ),
     financeRepository: financeRepository,
+    sessionStorage: sessionStorage ?? FakeSessionStorage(),
   );
 }
 

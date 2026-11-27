@@ -113,8 +113,9 @@ class SettingsScreen extends StatelessWidget {
             label: 'KELUAR DARI AKUN',
             icon: Icons.logout,
             variant: AppButtonVariant.danger,
-            onPressed: () {
-              controller.logout();
+            onPressed: () async {
+              await controller.logout();
+              if (!context.mounted) return;
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),

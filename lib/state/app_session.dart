@@ -37,6 +37,69 @@ class AppSession {
     );
   }
 
+  /// Data sesi yang disimpan ke penyimpanan lokal. Tidak ada password.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'npm': npm,
+    'fullName': fullName,
+    'email': email,
+    'photoUrl': photoUrl,
+    'faculty': faculty,
+    'programStudi': programStudi,
+    'phone': phone,
+    'semester': semester,
+    'academicYear': academicYear,
+    'validUntil': validUntil,
+  };
+
+  /// Membaca sesi dari JSON. Field hilang atau bertipe salah → `null`.
+  ///
+  /// Dibuat sebagai static method (bukan `factory`) karena konstruktor factory
+  /// Dart tidak boleh mengembalikan `null`.
+  /// NPM wajib berupa teks tidak kosong karena dipakai sebagai kunci sesi.
+  static AppSession? fromJson(Map<String, dynamic> json) {
+    String? text(String key) {
+      final value = json[key];
+      return value is String ? value : null;
+    }
+
+    final npm = text('npm');
+    if (npm == null || npm.trim().isEmpty) return null;
+
+    final fullName = text('fullName');
+    final email = text('email');
+    final photoUrl = text('photoUrl');
+    final faculty = text('faculty');
+    final programStudi = text('programStudi');
+    final phone = text('phone');
+    final semester = text('semester');
+    final academicYear = text('academicYear');
+    final validUntil = text('validUntil');
+    if (fullName == null ||
+        email == null ||
+        photoUrl == null ||
+        faculty == null ||
+        programStudi == null ||
+        phone == null ||
+        semester == null ||
+        academicYear == null ||
+        validUntil == null) {
+      return null;
+    }
+
+    return AppSession(
+      npm: npm.trim(),
+      fullName: fullName,
+      email: email,
+      photoUrl: photoUrl,
+      faculty: faculty,
+      programStudi: programStudi,
+      phone: phone,
+      semester: semester,
+      academicYear: academicYear,
+      validUntil: validUntil,
+    );
+  }
+
   // ---------------------------------------------------------------- default
   // Nilai di bawah hanya dipakai untuk field yang memang tidak disediakan
   // endpoint `/mahasiswa`. Semuanya diberi label demo di UI.

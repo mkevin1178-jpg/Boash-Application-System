@@ -7,6 +7,7 @@ import '../features/finance/data/repositories/finance_repository.dart';
 import '../features/mahasiswa/data/datasources/mahasiswa_remote_ds.dart';
 import '../features/mahasiswa/data/repositories/mahasiswa_repository.dart';
 import 'app_session.dart';
+import 'session_storage.dart';
 
 /// Status proses login.
 enum LoginState { idle, submitting, success, failure }
@@ -45,15 +46,18 @@ class AppController extends ChangeNotifier {
   AppController({
     MahasiswaRepository? mahasiswaRepository,
     FinanceRepository? financeRepository,
+    SessionStorage? sessionStorage,
   }) : _mahasiswaRepository =
            mahasiswaRepository ??
            MahasiswaRepositoryImpl(MahasiswaRemoteDataSourceImpl()),
        _financeRepository =
            financeRepository ??
-           FinanceRepositoryImpl(FinanceRemoteDataSourceImpl());
+           FinanceRepositoryImpl(FinanceRemoteDataSourceImpl()),
+       _storage = sessionStorage ?? SharedPreferencesSessionStorage();
 
   final MahasiswaRepository _mahasiswaRepository;
   final FinanceRepository _financeRepository;
+  final SessionStorage _storage;
 
   bool _disposed = false;
 
@@ -82,6 +86,25 @@ class AppController extends ChangeNotifier {
   }
 
   bool get isKrsAccessLoading => krsAccessState is LoadLoading<KrsAccess>;
+
+  /// Memulihkan sesi dari penyimpanan lokal tanpa request jaringan.
+  ///
+  /// Status login lama sengaja direset agar error/error lama tidak ikut
+  /// terbawa. Data korup dibersihkan oleh [SessionStorage.read].
+  Future<void> restoreSession() async {
+    _loginState = LoginState.idle;
+    _loginError = null;
+    _resetKrsAccess();
+
+    try {
+      final restored = await _storage.read();
+      _session = restored;
+    } catch (error) {
+      debugPrint('[Sesi] Gagal membaca sesi: $error');
+      _session = null;
+    }
+    _notify();
+  }
 
   // ------------------------------------------------------------------ login
 
@@ -162,6 +185,13 @@ class AppController extends ChangeNotifier {
       _loginState = LoginState.success;
       _loginError = null;
       _notify();
+
+      // Kegagalan penyimpanan lokal tidak boleh menggagalkan login.
+      try {
+        await _storage.write(_session!);
+      } catch (error) {
+        debugPrint('[Sesi] Gagal menyimpan sesi: $error');
+      }
       return LoginSuccess(_session!);
     } on Failure catch (failure) {
       return _fail(failure.message);
@@ -230,12 +260,21 @@ class AppController extends ChangeNotifier {
   }
 
   /// Membersihkan sesi dan mengembalikan aplikasi ke keadaan awal.
-  void logout() {
+  ///
+  /// UI diberi tahu lebih dulu agar langsung kembali ke login; penghapusan
+  /// penyimpanan lokal menyusul tanpa menghalangi navigating.
+  Future<void> logout() async {
     _session = null;
     _resetKrsAccess();
     _loginState = LoginState.idle;
     _loginError = null;
     _notify();
+
+    try {
+      await _storage.clear();
+    } catch (error) {
+      debugPrint('[Sesi] Gagal menghapus sesi: $error');
+    }
   }
 
   /// Menghapus pesan error login (dipakai saat user mengetik ulang).

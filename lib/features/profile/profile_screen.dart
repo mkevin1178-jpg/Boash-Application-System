@@ -46,7 +46,7 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed != true) return;
-    controller.logout();
+    await controller.logout();
   }
 
   @override
