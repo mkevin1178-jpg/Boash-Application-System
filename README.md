@@ -70,8 +70,44 @@ Karakter login demo:
 - Login hanya memeriksa format input; bukan verifikasi identitas kampus.
 - Tombol login dinonaktifkan selama proses berlangsung agar tidak terjadi
   permintaan ganda.
-- Sesi demo disimpan **di memori aplikasi** (tidak ada penyimpanan
-  permanen). Menutup aplikasi atau logout akan menghapus sesi.
+- Sesi disimpan secara lokal (`shared_preferences`, kunci `bas.session.v1`)
+  sebagai JSON profil. **Password tidak pernah disimpan, dicetak, atau
+  dikirim ke server.**
+- Saat aplikasi dibuka kembali, sesi dipulihkan tanpa request jaringan:
+  splash tetap tampil sekitar 900 ms, lalu langsung ke dashboard bila sesi
+  masih ada. Bila tidak ada atau data sesi korup, layar login yang tampil.
+- **Logout** menghapus sesi tersimpan, sehingga pembukaan aplikasi
+  berikutnya memerlukan login lagi. Data sesi rusak dibersihkan otomatis
+  dan tidak membuat aplikasi crash.
+
+---
+
+## Aturan akses KRS
+
+Status izin KRS ditentukan di satu tempat,
+`FinanceRepositoryImpl.checkKrsAccess()`, dengan urutan prioritas:
+
+1. **Field izin eksplisit** pada record `fin_mhs_payment` terbaru milik NPM
+   (bila backend menyediakannya) tetap menjadi sumber keputusan.
+2. **Tanpa field izin:** KRS dibuka bila ada minimal satu pembayaran yang
+   tidak dihapus (`bdeleted` kosong/`0`/`false`) untuk term aktif. Term aktif
+   diambil dari `thn_akademik` + `semester` pada record finance terbaru NPM
+   tersebut. Contoh data nyata NPM `12523030`: `2026/2027` + `ganjil`,
+   `bdeleted: "0"`, tanpa field izin.
+3. **Tanpa record pembayaran** milik NPM → akses ditolak (`notGranted`).
+4. **Term tidak terbaca atau terjadi error API** → `unverifiable`; KRS tetap
+   tertutup dan tidak pernah dibuka hanya karena gagal verifikasi.
+
+Pemeriksaan dilakukan sekali saat halaman Akademik dibuka, lalu hasilnya
+dipakai bersama oleh tile KRS dan layar KRS. Status tertutup ditandai badge
+merah "!" pada tile KRS; mengetuk tile atau tombol **AJUKAN KRS** menampilkan
+dialog "Hubungi administrasi kampus.". Status masih bisa dimuat ulang lewat
+tombol **Coba lagi** / pull-to-refresh pada layar KRS.
+
+> **Asumsi:** endpoint `/krs` belum menyediakan `thn_akademik_now` dan
+> `semester_now` (respons 404 saat contoh data diambil), sehingga term aktif
+> dipakai dari record finance terbaru. Idealnya backend menyediakan field
+> status izin KRS eksplisit; TODO ini dicatat di kode repository.
 
 ---
 
@@ -106,7 +142,7 @@ lib/
 ├── models/                 # model data (course, assignment, announcement, ...)
 ├── data/                   # sumber data demo + repository
 ├── services/              # API nilai dan validasi QR presensi demo
-├── state/                  # AppSession + AppController (ChangeNotifier)
+├── state/                  # AppSession + SessionStorage + AppController
 ├── theme/                  # token warna, spacing, radius, tipografi
 ├── widgets/                # komponen reusable
 └── features/               # splash, auth, shell, dashboard, schedule,
@@ -129,9 +165,11 @@ kamera atau jaringan:
 | `test/date_format_test.dart` | Format tanggal Indonesia dan tenggat relatif |
 | `test/qr_attendance_service_test.dart` | Validasi payload, jadwal, kedaluwarsa, dan duplikasi |
 | `test/qr_attendance_flow_test.dart` | Scan palsu, kegagalan simpan, riwayat kosong, tile Akademik |
+| `test/bas_api_repositories_test.dart` | Aturan izin KRS: tanpa record, pembayaran valid, `bdeleted`, error API |
+| `test/session_krs_ui_test.dart` | JSON sesi, restore/logout, badge "!", dialog dan tombol AJUKAN KRS |
 
 Status verifikasi terbaru: `flutter analyze` → **No issues found!**;
-`flutter test` → **All tests passed!** (43 pengujian).
+`flutter test` → **All tests passed!** (100 pengujian).
 
 ---
 

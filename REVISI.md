@@ -2,7 +2,7 @@
 
 > **Status implementasi:** `[x]` = sudah selesai di aplikasi saat ini,
 > `[ ]` = belum dikerjakan (P2 di luar ruang lingkup PBL tahap ini).
-> Verifikasi kode: `flutter analyze` bersih · `flutter test` 43 uji lulus.
+> Verifikasi kode: `flutter analyze` bersih · `flutter test` 100 uji lulus.
 > Rincian dokumentasi ada di `README.md`, `design.md`, `WORKFLOW.md`, dan
 > `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -40,6 +40,14 @@ fitur yang realistis untuk prototipe.
 -   [x] **Feedback aksi:** snackbar/toast untuk aksi berhasil atau
     gagal, bukan snackbar generik tanpa perubahan state.
 -   [x] **Logout demo:** konfirmasi keluar dan penghapusan sesi lokal.
+-   [x] **Sesi tersimpan:** profil login disimpan lokal, dipulihkan saat
+    aplikasi dibuka tanpa request jaringan, dan dihapus saat logout.
+-   [x] **Akses KRS terintegrasi Finance:** satu aturan izin berbasis field
+    eksplisit atau pembayaran tidak dihapus pada term aktif; error API tidak
+    pernah membuka KRS.
+-   [x] **Badge dan dialog KRS:** tile KRS tertutup berbadge merah "!", klik
+    menampilkan dialog "Hubungi administrasi kampus.", tombol AJUKAN KRS
+    dapat diklik.
 
 ### P1 --- Fitur akademik
 
@@ -116,6 +124,10 @@ fitur yang realistis untuk prototipe.
 
 -   [x] Login demo lokal memvalidasi format NPM dan kata sandi; bukan
     autentikasi resmi kampus.
+-   [x] Sesi dipulihkan dari penyimpanan lokal secara paralel dengan splash;
+    data korup dibersihkan dan tidak menampilkan kedipan layar login.
+-   [x] Kata sandi tidak disimpan di storage, tidak ditulis ke log, dan tidak
+    dikirim ke server.
 -   [x] Pemanggilan API nilai dipisahkan ke kelas service dan memfilter
     hasil per NPM.
 -   [x] Jangan menaruh kredensial sensitif di source code atau
