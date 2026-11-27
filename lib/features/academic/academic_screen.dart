@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/contact_admin_dialog.dart';
 import '../../widgets/demo_note.dart';
 import '../../widgets/menu_icon_tile.dart';
 import '../../widgets/page_header.dart';
@@ -106,11 +107,7 @@ class _AcademicScreenState extends State<AcademicScreen> {
     }
 
     if (!access.canInputKrs) {
-      showAppSnackBar(
-        context,
-        '${KrsAccess.deniedMessage} ${access.message}',
-        variant: AppSnackBarVariant.error,
-      );
+      await showContactAdminDialog(context, detail: access.message);
       return;
     }
 
@@ -190,10 +187,20 @@ class _AcademicScreenState extends State<AcademicScreen> {
                     onTap: () =>
                         _open(KtmScreen(controller: widget.controller)),
                   ),
-                  MenuIconTile(
-                    icon: Icons.edit_note_outlined,
-                    label: 'KRS',
-                    onTap: _openKrs,
+                  ListenableBuilder(
+                    listenable: widget.controller,
+                    builder: (context, _) {
+                      final state = widget.controller.krsAccessState;
+                      final showBadge =
+                          state is LoadSuccess<KrsAccess> &&
+                          !state.data.canInputKrs;
+                      return MenuIconTile(
+                        icon: Icons.edit_note_outlined,
+                        label: 'KRS',
+                        onTap: _openKrs,
+                        showBadge: showBadge,
+                      );
+                    },
                   ),
                   MenuIconTile(
                     icon: Icons.receipt_long_outlined,

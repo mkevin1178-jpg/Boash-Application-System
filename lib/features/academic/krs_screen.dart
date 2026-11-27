@@ -9,6 +9,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/contact_admin_dialog.dart';
 import '../../widgets/demo_note.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -91,11 +92,13 @@ class _KrsScreenState extends State<KrsScreen> {
     final access = await widget.controller.loadKrsAccess();
     if (!mounted) return;
     if (access == null || !access.canInputKrs) {
-      showAppSnackBar(
-        context,
-        '${KrsAccess.deniedMessage} ${access?.message ?? ''}',
-        variant: AppSnackBarVariant.error,
-      );
+      await showContactAdminDialog(context, detail: access?.message);
+      return;
+    }
+    final rechecked = await widget.controller.loadKrsAccess();
+    if (!mounted) return;
+    if (rechecked == null || !rechecked.canInputKrs) {
+      await showContactAdminDialog(context, detail: rechecked?.message);
       return;
     }
     showAppSnackBar(context, 'Pengajuan KRS belum tersedia di server.');
@@ -198,6 +201,15 @@ class _KrsLocked extends StatelessWidget {
             actionLabel: 'Coba lagi',
             onAction: onRetry,
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Center(
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  showContactAdminDialog(context, detail: access.message),
+              icon: const Icon(Icons.email_outlined, size: 16),
+              label: const Text('Hubungi administrasi'),
+            ),
+          ),
         ],
       ),
     );
@@ -247,7 +259,7 @@ class _SubmissionBar extends StatelessWidget {
           AppButton(
             label: 'AJUKAN KRS',
             icon: Icons.send_outlined,
-            onPressed: access.canInputKrs ? onSubmit : null,
+            onPressed: onSubmit,
           ),
         ],
       ),

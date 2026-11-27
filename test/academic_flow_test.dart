@@ -48,10 +48,8 @@ void main() {
     await tester.tap(find.text('KRS'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Akses pengisian KRS belum diberikan'),
-      findsOneWidget,
-    );
+    expect(find.text('Akses KRS belum tersedia'), findsOneWidget);
+    expect(find.text('Hubungi administrasi kampus.'), findsOneWidget);
     expect(find.text('Kartu Rencana Studi'), findsNothing);
   });
 
