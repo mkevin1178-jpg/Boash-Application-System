@@ -1,0 +1,3 @@
+-- +migrate Down
+-- Intentionally no-op. Dropping tables can destroy data.
+-- Manual rollback must be reviewed by DBA.

@@ -1,0 +1,61 @@
+package models
+
+import "database/sql"
+
+type Mahasiswa struct {
+	Npm                        string         `db:"npm" json:"npm"`
+	NpmLama                    sql.NullString `db:"npm_lama" json:"npm_lama"`
+	Nama                       string         `db:"nama" json:"nama"`
+	TempatLahir                sql.NullString `db:"tempat_lahir" json:"tempat_lahir"`
+	TglLahir                   string         `db:"tgl_lahir" json:"tgl_lahir"`
+	Agama                      sql.NullString `db:"agama" json:"agama"`
+	Kelamin                    sql.NullString `db:"kelamin" json:"kelamin"`
+	Perkawinan                 sql.NullString `db:"perkawinan" json:"perkawinan"`
+	WargaNegara                sql.NullString `db:"warga_negara" json:"warga_negara"`
+	Alamat                     sql.NullString `db:"alamat" json:"alamat"`
+	Cprovinsi                  string         `db:"cprovinsi" json:"cprovinsi"`
+	Kodepos                    sql.NullString `db:"kodepos" json:"kodepos"`
+	TlpRumah                   sql.NullString `db:"tlp_rumah" json:"tlp_rumah"`
+	Handphone                  sql.NullString `db:"handphone" json:"handphone"`
+	Email                      sql.NullString `db:"email" json:"email"`
+	AsalSekolah                sql.NullString `db:"asal_sekolah" json:"asal_sekolah"`
+	AlmtSekolah                sql.NullString `db:"almt_sekolah" json:"almt_sekolah"`
+	JurusanSekolah             sql.NullString `db:"jurusan_sekolah" json:"jurusan_sekolah"`
+	TahunLulus                 sql.NullString `db:"tahun_lulus" json:"tahun_lulus"`
+	NamaPerusahaan             sql.NullString `db:"nama_perusahaan" json:"nama_perusahaan"`
+	AlmtPerusahaan             sql.NullString `db:"almt_perusahaan" json:"almt_perusahaan"`
+	BagianPerusahaan           sql.NullString `db:"bagian_perusahaan" json:"bagian_perusahaan"`
+	JabatanPerusahaan          sql.NullString `db:"jabatan_perusahaan" json:"jabatan_perusahaan"`
+	TelpPerusahaan             sql.NullString `db:"telp_perusahaan" json:"telp_perusahaan"`
+	NamaOrtu                   string         `db:"nama_ortu" json:"nama_ortu"`
+	AlmtOrtu                   sql.NullString `db:"almt_ortu" json:"almt_ortu"`
+	TelpOrtu                   sql.NullString `db:"telp_ortu" json:"telp_ortu"`
+	PekerjaanOrtu              sql.NullString `db:"pekerjaan_ortu" json:"pekerjaan_ortu"`
+	BiayaKuliah                sql.NullString `db:"biaya_kuliah" json:"biaya_kuliah"`
+	Penghasilan                sql.NullString `db:"penghasilan" json:"penghasilan"`
+	KdProgstudi                string         `db:"kd_progstudi" json:"kd_progstudi"`
+	KdJenjang                  string         `db:"kd_jenjang" json:"kd_jenjang"`
+	Minat                      sql.NullString `db:"minat" json:"minat"`
+	KdKelas                    string         `db:"kd_kelas" json:"kd_kelas"`
+	TahunMasuk                 string         `db:"tahun_masuk" json:"tahun_masuk"`
+	InfoDaftar                 sql.NullString `db:"info_daftar" json:"info_daftar"`
+	Foto                       sql.NullString `db:"foto" json:"foto"`
+	Status                     sql.NullString `db:"status" json:"status"`
+	PtAsal                     sql.NullString `db:"pt_asal" json:"pt_asal"`
+	PtFakultas                 sql.NullString `db:"pt_fakultas" json:"pt_fakultas"`
+	PtJenjang                  sql.NullString `db:"pt_jenjang" json:"pt_jenjang"`
+	PtSks                      sql.NullString `db:"pt_sks" json:"pt_sks"`
+	PtIpk                      sql.NullString `db:"pt_ipk" json:"pt_ipk"`
+	MasukSmt                   string         `db:"masuk_smt" json:"masuk_smt"`
+	GroupIDNonreg              sql.NullInt16  `db:"group_id_nonreg" json:"group_id_nonreg"`
+	Balumni                    sql.NullString `db:"balumni" json:"balumni"`
+	Bshift                     string         `db:"bshift" json:"bshift"`
+	Nik                        sql.NullString `db:"nik" json:"nik"`
+	CuserEntry                 sql.NullString `db:"cuser_entry" json:"cuser_entry"`
+	Dentry                     sql.NullString `db:"dentry" json:"dentry"`
+	CuserUpdate                sql.NullString `db:"cuser_update" json:"cuser_update"`
+	Dupdate                    sql.NullString `db:"dupdate" json:"dupdate"`
+	IDMahasiswaFeeder          sql.NullString `db:"id_mahasiswa_feeder" json:"id_mahasiswa_feeder"`
+	IDRegistrasiMahasiswaFeeder sql.NullString `db:"id_registrasi_mahasiswa_feeder" json:"id_registrasi_mahasiswa_feeder"`
+	GoogleID                   []byte         `db:"google_id" json:"-"`
+}

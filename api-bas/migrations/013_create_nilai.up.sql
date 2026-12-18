@@ -1,0 +1,41 @@
+-- +migrate Up
+-- Source: db_bas.sql (table nilai)
+-- Additive migration. No DROP TABLE.
+
+CREATE TABLE IF NOT EXISTS `nilai` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kd_matkul` varchar(10) NOT NULL DEFAULT '',
+  `npm` varchar(11) DEFAULT NULL,
+  `uas` double NOT NULL,
+  `uts` double NOT NULL,
+  `quis` double NOT NULL,
+  `tugas` double NOT NULL,
+  `hadir` double NOT NULL,
+  `seminar` double NOT NULL,
+  `bimbingan` double NOT NULL,
+  `makalah` double NOT NULL,
+  `lisan` double NOT NULL,
+  `na_uas` double NOT NULL,
+  `na_uts` double NOT NULL,
+  `na_quis` double NOT NULL,
+  `na_tugas` double NOT NULL,
+  `na_hadir` double NOT NULL,
+  `na_seminar` double NOT NULL,
+  `na_makalah` double NOT NULL,
+  `na_bimbingan` double NOT NULL,
+  `na_lisan` double NOT NULL,
+  `hm` varchar(2) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+  `na` double DEFAULT NULL,
+  `am` double NOT NULL DEFAULT '0',
+  `mutu` double NOT NULL DEFAULT '0',
+  `nip` varchar(12) NOT NULL DEFAULT '',
+  `thn_akademik` varchar(9) NOT NULL DEFAULT '',
+  `semester` char(1) NOT NULL,
+  `tahun` char(1) NOT NULL DEFAULT '',
+  `tri_semester` char(1) NOT NULL DEFAULT '',
+  `bmanual` tinyint DEFAULT NULL,
+  `cuserid` varchar(12) NOT NULL COMMENT 'User Yang Entry',
+  `dentry` datetime DEFAULT NULL COMMENT 'Waktu Entry',
+  PRIMARY KEY (`id`),
+  KEY `npm` (`npm`)
+) ENGINE=MyISAM AUTO_INCREMENT=188333 DEFAULT CHARSET=latin1;
